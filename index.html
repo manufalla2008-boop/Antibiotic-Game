@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>¿Antibióticos? Decide bien</title>
+  <style>
+    :root {
+      --bg: #eef5ff;
+      --card: #ffffff;
+      --ink: #14314d;
+      --muted: #5f7287;
+      --primary: #1f6fe5;
+      --primary-2: #0f4aa5;
+      --ok: #1c9d63;
+      --bad: #d64545;
+      --shadow: 0 14px 36px rgba(13, 48, 92, 0.12);
+      --radius: 24px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top right, #d9e8ff 0, transparent 25%),
+        radial-gradient(circle at bottom left, #d8f3ea 0, transparent 22%),
+        var(--bg);
+    }
+    .app { max-width: 1150px; margin: 0 auto; padding: 24px; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .hero-top {
+      background: linear-gradient(135deg, #1e5ec9 0%, #123f86 55%, #081f49 100%);
+      color: white;
+      padding: 28px 30px;
+      border-top-left-radius: var(--radius);
+      border-top-right-radius: var(--radius);
+    }
+    .hero-top p { color: #dbe9ff; max-width: 850px; line-height: 1.55; }
+    .hero-body {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+      padding: 24px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: #f3f7fe;
+      color: var(--primary-2);
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .box, .avatar {
+      border: 1px solid #e2ecfa;
+      border-radius: 22px;
+      padding: 18px;
+      background: #fff;
+    }
+    .box p, .avatar p, .sub { color: var(--muted); line-height: 1.55; }
+    .avatar { cursor: pointer; transition: 0.2s; }
+    .avatar:hover { transform: translateY(-2px); }
+    .avatar.selected {
+      border: 2px solid var(--primary);
+      background: #f5f9ff;
+    }
+    .char { font-size: 42px; }
+    .button {
+      appearance: none;
+      border: none;
+      border-radius: 18px;
+      padding: 14px 18px;
+      background: var(--primary);
+      color: white;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(31, 111, 229, 0.24);
+    }
+    .button.secondary {
+      background: #eff5ff;
+      color: var(--primary-2);
+      border: 1px solid #dce8fb;
+      box-shadow: none;
+    }
+    .button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .stats { display: flex; gap: 10px; flex-wrap: wrap; }
+    .chip {
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: white;
+      border: 1px solid #dfe9f8;
+      font-weight: 700;
+    }
+    .progress {
+      height: 12px;
+      background: #dde9fa;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress > div {
+      height: 100%;
+      background: linear-gradient(90deg, #1f6fe5, #26b8ef);
+      width: 0;
+    }
+    .mission-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .mission {
+      border: 1px solid #dbe8fb;
+      border-radius: 20px;
+      padding: 16px;
+      background: white;
+      min-height: 130px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mission.active {
+      border: 2px solid var(--primary);
+      background: #f6faff;
+    }
+    .mission.done {
+      border-color: #cfeedd;
+      background: #f1fdf7;
+    }
+    .badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #eef4ff;
+    }
+    .done .badge {
+      background: #e0faeb;
+      color: #0c7f4b;
+    }
+    .panel { padding: 22px; }
+    .story {
+      border-radius: 20px;
+      background: linear-gradient(135deg, #f7fbff, #eef6ff);
+      border: 1px solid #dbe8fb;
+      padding: 18px;
+      line-height: 1.6;
+    }
+    .question { font-size: 24px; font-weight: 800; line-height: 1.3; }
+    .answers, .myths, .timeline { display: grid; gap: 12px; }
+    .myths { grid-template-columns: 1fr 1fr; }
+    .timeline { grid-template-columns: repeat(4, 1fr); }
+    .answer, .toggle, .step {
+      border: 1px solid #dfe9f8;
+      background: white;
+      border-radius: 18px;
+      padding: 16px;
+      cursor: pointer;
+      line-height: 1.45;
+    }
+    .answer.correct, .toggle.correct, .step.correct {
+      border: 2px solid var(--ok);
+      background: #effcf5;
+    }
+    .answer.wrong, .toggle.wrong, .step.wrong {
+      border: 2px solid var(--bad);
+      background: #fff1f1;
+    }
+    .toggle.selected, .step.selected {
+      border: 2px solid var(--primary);
+      background: #f6faff;
+    }
+    .feedback {
+      border-radius: 20px;
+      padding: 18px;
+      border: 1px solid #dbe8fb;
+      background: white;
+      margin-top: 16px;
+    }
+    .feedback.good {
+      border-color: #b9ebcf;
+      background: #f1fdf7;
+    }
+    .feedback.bad {
+      border-color: #f2c0c0;
+      background: #fff5f5;
+    }
+    .feedback p { color: var(--muted); line-height: 1.55; }
+    .key {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 16px;
+      background: #f4f8ff;
+      color: #33506f;
+      font-weight: 600;
+    }
+    .drag-wrap {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .bank, .zone {
+      min-height: 250px;
+      border: 2px dashed #bdd1f1;
+      border-radius: 22px;
+      padding: 16px;
+      background: #fbfdff;
+    }
+    .drag-item {
+      user-select: none;
+      padding: 14px;
+      border-radius: 16px;
+      background: #fff;
+      border: 1px solid #dbe7f8;
+      margin-bottom: 10px;
+      cursor: grab;
+    }
+    .slot {
+      padding: 10px;
+      border-radius: 14px;
+      background: #f4f8ff;
+      margin-bottom: 10px;
+      min-height: 56px;
+    }
+    .meter {
+      margin-top: 8px;
+      height: 14px;
+      border-radius: 999px;
+      background: #deebfa;
+      overflow: hidden;
+    }
+    .meter > div {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #17b978, #ffb703, #ef476f);
+    }
+    .ring {
+      width: 124px;
+      height: 124px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: conic-gradient(#1f6fe5 0turn, #1f6fe5 var(--deg), #e4eefc var(--deg), #e4eefc 1turn);
+      margin: 0 auto;
+    }
+    .inner {
+      width: 94px;
+      height: 94px;
+      border-radius: 50%;
+      background: white;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      font-weight: 800;
+    }
+    .takeaways {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .take {
+      padding: 14px;
+      border-radius: 16px;
+      background: #f7fbff;
+      border: 1px solid #dbe8fb;
+      line-height: 1.5;
+    }
+    @media (max-width: 900px) {
+      .hero-body, .grid2, .mission-grid, .myths, .drag-wrap, .timeline, .takeaways {
+        grid-template-columns: 1fr;
+      }
+      .app { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section id="landing" class="screen active">
+      <div class="card">
+        <div class="hero-top">
+          <div class="pill">🎮 Recurso interactivo en salud</div>
+          <h1 style="font-size:44px">¿Antibióticos? Decide bien</h1>
+          <p>Juego educativo sobre uso responsable de antibióticos y prevención de la resistencia bacteriana.</p>
+        </div>
+        <div class="hero-body">
+          <div>
+            <div class="grid2">
+              <div class="box"><h3>🧭 Cómo se juega</h3><p>Recorrerás 8 misiones con decisiones, mitos, arrastre, secuencias y evaluación de riesgo.</p></div>
+              <div class="box"><h3>🏆 Qué evalúa</h3><p>Cuándo los antibióticos no sirven, cómo usarlos correctamente y qué conductas protegen a la comunidad.</p></div>
+              <div class="box"><h3>💡 Qué aprenderás</h3><p>Promoción de salud, prevención de enfermedad, consulta adecuada, adherencia y no automedicación.</p></div>
+              <div class="box"><h3>⚠️ Aviso</h3><p>Este recurso es educativo. No reemplaza la valoración por un profesional de salud.</p></div>
+            </div>
+          </div>
+          <div class="card panel" style="background:#f7fbff">
+            <h2>Elige tu personaje</h2>
+            <p class="sub">Escoge a quién acompañarás durante el recorrido.</p>
+            <div id="avatars" style="display:grid;gap:14px;margin-top:16px">
+              <div class="avatar" data-avatar="Sofía"><div class="char">🧑🏻‍🎓</div><h3>Sofía · 22 años</h3><p>Universitaria. A veces escucha consejos rápidos de amigos y familia cuando se enferma.</p></div>
+              <div class="avatar" data-avatar="Mateo"><div class="char">🧑🏽‍💻</div><h3>Mateo · 20 años</h3><p>Joven que usa mucho internet para resolver dudas de salud, aunque no siempre filtra bien la información.</p></div>
+            </div>
+            <div style="margin-top:18px"><button id="startBtn" class="button" disabled>Iniciar aventura</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="map" class="screen">
+      <div class="topbar">
+        <div><div class="pill">🗺️ Mapa de progreso</div><h2 style="font-size:34px">Ruta de decisiones saludables</h2><p class="sub">Personaje: <strong id="who"></strong></p></div>
+        <div class="stats"><div class="chip">⭐ <span id="stars">0</span></div><div class="chip">✅ <span id="score">0</span></div><div class="chip">🎯 <span id="missionCount">1</span>/8</div></div>
+      </div>
+      <div class="card panel">
+        <div class="progress"><div id="bar"></div></div>
+        <div id="grid" class="mission-grid" style="margin-top:18px"></div>
+        <div style="margin-top:20px;text-align:right"><button id="goMission" class="button">Entrar a la misión actual</button></div>
+      </div>
+    </section>
+
+    <section id="play" class="screen">
+      <div class="topbar">
+        <div><div class="pill">🧪 Misión interactiva</div><h2 id="missionTitle" style="font-size:32px"></h2><p id="missionSubtitle" class="sub"></p></div>
+        <div class="stats"><div class="chip">⭐ <span id="hudStars">0</span></div><div class="chip">✅ <span id="hudScore">0</span></div></div>
+      </div>
+      <div id="missionBody" class="card panel"></div>
+    </section>
+
+    <section id="results" class="screen">
+      <div class="card">
+        <div class="hero-top" style="background:linear-gradient(135deg,#177245 0%,#15966d 48%,#0b615c 100%)">
+          <div class="pill" style="background:rgba(255,255,255,.12);color:#fff">🏁 Resultado final</div>
+          <h2 style="font-size:42px">Misión cumplida</h2>
+          <p>Terminaste el recorrido educativo y fortaleciste decisiones seguras sobre antibióticos.</p>
+        </div>
+        <div class="hero-body" style="grid-template-columns:.8fr 1.2fr">
+          <div class="card panel" style="background:#f8fbff">
+            <div id="ring" class="ring"><div class="inner"><div><div id="percent" style="font-size:30px">0%</div><div style="font-size:12px;color:#5f7287">desempeño</div></div></div></div>
+            <div class="grid2" style="margin-top:18px">
+              <div class="box"><div class="sub">Aciertos</div><div id="finalScore" style="font-size:28px;font-weight:800">0/8</div></div>
+              <div class="box"><div class="sub">Estrellas</div><div id="finalStars" style="font-size:28px;font-weight:800">0</div></div>
+              <div class="box"><div class="sub">Rango</div><div id="finalRank" style="font-size:18px;font-weight:800">—</div></div>
+              <div class="box"><div class="sub">Duración ideal</div><div style="font-size:18px;font-weight:800">≤ 7 min</div></div>
+            </div>
+          </div>
+          <div>
+            <h3 style="font-size:26px">Ideas clave para recordar</h3>
+            <div id="takeaways" class="takeaways"></div>
+            <div class="box" style="margin-top:16px;background:#fff8e8;border-color:#ffe0a1;color:#725620">Los antibióticos deben usarse solo cuando un profesional lo indique. Usarlos correctamente protege tu salud y ayuda a prevenir la resistencia bacteriana en la comunidad.</div>
+            <div style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap"><button id="playAgain" class="button">Jugar de nuevo</button><button id="backMap" class="button secondary">Volver al mapa</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const state = { avatar: null, mission: 0, stars: 0, score: 0, takeaways: [] };
+    const missions = [
+      {
+        title: 'Misión 1 · Primeros síntomas', short: 'Decide qué hacer ante un resfriado.', type: 'single',
+        story: n => `${n} tiene congestión nasal, dolor de garganta leve y malestar general desde ayer. Un familiar le dice: “tómate un antibiótico para curarte rápido”.`,
+        question: '¿Cuál es la mejor decisión inicial?',
+        options: [
+          ['Tomar un antibiótico que sobró de una receta anterior.', false, 'No es una decisión segura. Muchos cuadros respiratorios comunes son virales y los antibióticos no sirven contra los virus.'],
+          ['Descansar, hidratarse, vigilar síntomas y consultar si empeora.', true, 'Correcto. En muchos cuadros respiratorios leves, las medidas generales y la vigilancia son la conducta adecuada.'],
+          ['Buscar cualquier medicamento en internet y automedicarte.', false, 'Cuidado. La automedicación puede retrasar la atención adecuada y favorecer el uso incorrecto de medicamentos.']
+        ],
+        takeaway: 'Los antibióticos no deben usarse automáticamente ante síntomas de gripa o resfriado.'
+      },
+      {
+        title: 'Misión 2 · Detector de mitos', short: 'Identifica mensajes correctos.', type: 'multi',
+        story: () => 'En redes sociales circulan consejos rápidos sobre antibióticos. Algunos son útiles y otros peligrosos.',
+        question: 'Selecciona las dos afirmaciones correctas.', count: 2,
+        options: [
+          ['Los antibióticos sirven para infecciones causadas por bacterias.', true],
+          ['La gripa siempre necesita antibióticos.', false],
+          ['Usar antibióticos sin necesitarlos puede favorecer la resistencia bacteriana.', true],
+          ['Compartir antibióticos con otra persona es una práctica segura.', false]
+        ],
+        good: 'Bien. Supiste diferenciar información confiable de mensajes incorrectos.',
+        bad: 'No exactamente. Recuerda que los antibióticos no sirven para todas las enfermedades y nunca deben compartirse.',
+        takeaway: 'Reconocer mitos frecuentes ayuda a prevenir la automedicación y el mal uso de antibióticos.'
+      },
+      {
+        title: 'Misión 3 · Mochila de cuidado', short: 'Clasifica medidas útiles y riesgosas.', type: 'drag',
+        story: () => 'Cuando alguien tiene un cuadro viral leve, algunas conductas ayudan y otras empeoran la situación.',
+        question: 'Arrastra cada acción a la zona correcta.',
+        items: [
+          ['Hidratarse bien', 'util'], ['Tomar antibióticos “por si acaso”', 'riesgo'], ['Descansar', 'util'], ['Compartir medicamentos formulados a otra persona', 'riesgo'], ['Vigilar signos de alarma', 'util'], ['Reutilizar una fórmula vieja', 'riesgo']
+        ],
+        takeaway: 'En cuadros leves, las medidas generales y la vigilancia suelen ser más útiles que automedicarse.'
+      },
+      {
+        title: 'Misión 4 · Consulta inteligente', short: 'Aprende a usar bien la consulta médica.', type: 'single',
+        story: n => `${n} consulta porque ahora tiene fiebre más alta y se siente peor.`,
+        question: '¿Cuál actitud es la más adecuada durante la consulta?',
+        options: [
+          ['Exigir un antibiótico aunque el profesional diga que no lo necesitas.', false, 'No. Pedir antibióticos sin indicación favorece su uso inapropiado.'],
+          ['Escuchar, preguntar dudas y seguir las recomendaciones dadas.', true, 'Correcto. Entender las indicaciones y resolver dudas mejora el cuidado de la salud.'],
+          ['Ignorar la explicación y seguir solo consejos de conocidos.', false, 'No es adecuado. Las recomendaciones informales no reemplazan la orientación profesional.']
+        ],
+        takeaway: 'Consultar y comprender las indicaciones médicas es parte del uso responsable de medicamentos.'
+      },
+      {
+        title: 'Misión 5 · ¿Virus o bacteria?', short: 'Escoge el caso que merece valoración.', type: 'single',
+        story: () => 'No todas las infecciones son iguales. Algunas son virales y otras pueden ser bacterianas.',
+        question: '¿Cuál escenario merece más valoración profesional porque podría corresponder a una infección bacteriana?',
+        options: [
+          ['Congestión nasal y estornudos desde hace dos días.', false, 'Ese cuadro suele ser más compatible con infección viral de vías respiratorias altas.'],
+          ['Ardor al orinar, fiebre y dolor en la parte baja del abdomen.', true, 'Correcto. Ese cuadro puede sugerir una infección urinaria y requiere valoración profesional.'],
+          ['Tos leve y malestar general sin dificultad respiratoria.', false, 'Ese cuadro, por sí solo, no justifica asumir que se necesitan antibióticos.']
+        ],
+        takeaway: 'La valoración profesional ayuda a decidir si un antibiótico podría estar indicado.'
+      },
+      {
+        title: 'Misión 6 · Ordena el tratamiento', short: 'Pon en secuencia la conducta correcta.', type: 'sequence',
+        story: n => `Tiempo después, ${n} sí recibe un antibiótico indicado por un profesional para una infección bacteriana.`,
+        question: 'Haz clic en el orden correcto de estas acciones.',
+        steps: [
+          'Leer y entender la indicación dada por el profesional.',
+          'Tomar el antibiótico exactamente como fue formulado.',
+          'No compartirlo con nadie y no modificarlo por cuenta propia.',
+          'Consultar si aparecen dudas, efectos no esperados o empeoramiento.'
+        ],
+        takeaway: 'Si un antibiótico fue formulado, debe usarse exactamente como fue indicado y nunca compartirse.'
+      },
+      {
+        title: 'Misión 7 · Termómetro de riesgo', short: 'Evalúa prácticas según su impacto.', type: 'risk',
+        story: () => 'Algunas conductas aumentan mucho el riesgo de resistencia bacteriana y otras lo disminuyen.',
+        question: 'Asigna a cada práctica el nivel de riesgo que consideras correcto.',
+        items: [
+          ['Automedicarse con antibióticos', 'alto'], ['Seguir la fórmula médica correctamente', 'bajo'], ['Suspender el tratamiento por cuenta propia', 'alto'], ['Preguntar dudas en consulta antes de tomar medicamentos', 'bajo']
+        ],
+        takeaway: 'La resistencia bacteriana se previene evitando la automedicación y usando los antibióticos correctamente.'
+      },
+      {
+        title: 'Misión 8 · Escudo de la comunidad', short: 'Elige acciones que protegen a todos.', type: 'multi',
+        story: () => 'Este reto final resume las conductas que más ayudan a proteger tu salud y la de la comunidad.',
+        question: 'Selecciona las tres acciones que ayudan a prevenir la resistencia bacteriana.', count: 3,
+        options: [
+          ['No automedicarse con antibióticos.', true], ['Seguir adecuadamente la fórmula médica.', true], ['Guardar antibióticos para usarlos después sin consulta.', false], ['No compartir antibióticos con otras personas.', true], ['Usar antibióticos para cualquier cuadro de gripa.', false]
+        ],
+        good: 'Excelente. Elegiste las conductas que más ayudan a proteger a la comunidad.',
+        bad: 'Revisa de nuevo el enfoque: la prevención depende de no automedicarse, no compartir y seguir la indicación profesional.',
+        takeaway: 'Usar bien los antibióticos protege tu salud y también ayuda a proteger a toda la comunidad.'
+      }
+    ];
+
+    const $ = s => document.querySelector(s);
+    const $$ = s => [...document.querySelectorAll(s)];
+    const show = id => { $$('.screen').forEach(x => x.classList.remove('active')); $('#' + id).classList.add('active'); };
+    const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const addTakeaway = t => { if (!state.takeaways.includes(t)) state.takeaways.push(t); };
+    const reward = ok => { state.stars += ok ? 2 : 1; if (ok) state.score += 1; };
+
+    function renderMap() {
+      $('#who').textContent = state.avatar;
+      $('#stars').textContent = state.stars;
+      $('#score').textContent = state.score;
+      $('#missionCount').textContent = Math.min(state.mission + 1, missions.length);
+      $('#bar').style.width = `${(state.mission / missions.length) * 100}%`;
+      $('#grid').innerHTML = missions.map((m, i) => `
+        <div class="mission ${i < state.mission ? 'done' : i === state.mission ? 'active' : ''}">
+          <div class="badge">${i < state.mission ? 'Completada' : i === state.mission ? 'Actual' : 'Pendiente'}</div>
+          <h3>${m.title}</h3>
+          <p class="sub">${m.short}</p>
+        </div>`).join('');
+    }
+
+    function finishMission(ok, msg, takeaway) {
+      addTakeaway(takeaway);
+      $('#feedback').innerHTML = `
+        <div class="feedback ${ok ? 'good' : 'bad'}">
+          <h3>${ok ? '✅ Buena decisión' : '⚠️ Oportunidad de aprendizaje'}</h3>
+          <p>${msg}</p>
+          <div class="key"><strong>Idea clave:</strong> ${takeaway}</div>
+          <div style="margin-top:14px;text-align:right"><button id="nextMission" class="button">${state.mission === missions.length - 1 ? 'Ver resultado final' : 'Volver al mapa'}</button></div>
+        </div>`;
+      $('#nextMission').onclick = () => {
+        state.mission += 1;
+        if (state.mission >= missions.length) { renderResults(); show('results'); }
+        else { renderMap(); show('map'); }
+      };
+    }
+
+    function renderMission() {
+      const m = missions[state.mission];
+      $('#missionTitle').textContent = m.title;
+      $('#missionSubtitle').textContent = m.short;
+      $('#hudStars').textContent = state.stars;
+      $('#hudScore').textContent = state.score;
+      let html = `<div class="story">${typeof m.story === 'function' ? m.story(state.avatar) : m.story}</div><div style="margin-top:18px" class="question">${m.question}</div>`;
+      if (m.type === 'single') {
+        html += `<div class="answers" style="margin-top:18px">${m.options.map((o, i) => `<div class="answer" data-i="${i}">${o[0]}</div>`).join('')}</div><div id="feedback"></div>`;
+      }
+      if (m.type === 'multi') {
+        html += `<p class="sub" style="margin-top:10px">Debes marcar exactamente ${m.count} opciones.</p><div class="myths" style="margin-top:16px">${m.options.map((o, i) => `<div class="toggle" data-i="${i}">${o[0]}</div>`).join('')}</div><div style="margin-top:16px;text-align:right"><button class="button" id="evalMulti" disabled>Evaluar selección</button></div><div id="feedback"></div>`;
+      }
+      if (m.type === 'drag') {
+        html += `<p class="sub" style="margin-top:10px">Arrastra cada tarjeta a “Útil” o “Riesgosa”.</p><div class="drag-wrap" style="margin-top:16px"><div class="bank" id="bank">${shuffle(m.items).map((it, i) => `<div class="drag-item" draggable="true" data-group="${it[1]}" data-i="${i}">${it[0]}</div>`).join('')}</div><div><div class="zone" id="zoneUtilWrap"><h3>✅ Útil</h3><div class="slot" id="zoneUtil"></div></div><div style="height:12px"></div><div class="zone" id="zoneRiskWrap"><h3>⚠️ Riesgosa</h3><div class="slot" id="zoneRisk"></div></div></div></div><div style="margin-top:16px;text-align:right"><button class="button" id="evalDrag">Evaluar clasificación</button></div><div id="feedback"></div>`;
+      }
+      if (m.type === 'sequence') {
+        html += `<p class="sub" style="margin-top:10px">Haz clic sobre las tarjetas en el orden correcto.</p><div class="timeline" style="margin-top:16px">${shuffle(m.steps).map(s => `<div class="step" data-step="${s}">${s}</div>`).join('')}</div><div class="box" style="margin-top:16px"><h3>Tu secuencia</h3><p id="sequencePreview" class="sub">Aún no has seleccionado pasos.</p></div><div style="margin-top:16px;text-align:right"><button class="button secondary" id="clearSeq">Limpiar</button> <button class="button" id="evalSeq" disabled>Evaluar secuencia</button></div><div id="feedback"></div>`;
+      }
+      if (m.type === 'risk') {
+        html += `<p class="sub" style="margin-top:10px">Para cada práctica, selecciona si el riesgo es alto o bajo.</p><div style="display:grid;gap:14px;margin-top:16px">${m.items.map((it, i) => `<div class="box"><h3>${it[0]}</h3><div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap"><button class="button secondary riskBtn" data-i="${i}" data-v="alto">Riesgo alto</button><button class="button secondary riskBtn" data-i="${i}" data-v="bajo">Riesgo bajo</button></div><div class="meter"><div id="meter${i}"></div></div></div>`).join('')}</div><div style="margin-top:16px;text-align:right"><button class="button" id="evalRisk" disabled>Evaluar impacto</button></div><div id="feedback"></div>`;
+      }
+      $('#missionBody').innerHTML = html;
+      bindMissionEvents(m);
+    }
+
+    function bindMissionEvents(m) {
+      if (m.type === 'single') {
+        $$('.answer').forEach(el => el.onclick = () => {
+          const i = +el.dataset.i;
+          const chosen = m.options[i];
+          $$('.answer').forEach((a, j) => {
+            if (j === i) a.classList.add(chosen[1] ? 'correct' : 'wrong');
+            else if (m.options[j][1]) a.classList.add('correct');
+          });
+          reward(chosen[1]);
+          finishMission(chosen[1], chosen[2], m.takeaway);
+        });
+      }
+      if (m.type === 'multi') {
+        const selected = new Set();
+        $$('.toggle').forEach(el => el.onclick = () => {
+          const i = +el.dataset.i;
+          if (selected.has(i)) { selected.delete(i); el.classList.remove('selected'); }
+          else if (selected.size < m.count) { selected.add(i); el.classList.add('selected'); }
+          $('#evalMulti').disabled = selected.size !== m.count;
+        });
+        $('#evalMulti').onclick = () => {
+          const correct = m.options.map((o, i) => o[1] ? i : null).filter(x => x !== null);
+          const ok = correct.length === selected.size && [...selected].every(i => correct.includes(i));
+          reward(ok);
+          finishMission(ok, ok ? m.good : m.bad, m.takeaway);
+        };
+      }
+      if (m.type === 'drag') {
+        let dragged = null;
+        $$('.drag-item').forEach(el => { el.ondragstart = () => dragged = el; });
+        ['bank', 'zoneUtilWrap', 'zoneRiskWrap'].forEach(id => {
+          $('#' + id).ondragover = e => e.preventDefault();
+          $('#' + id).ondrop = e => {
+            e.preventDefault();
+            if (!dragged) return;
+            if (id === 'bank') $('#bank').appendChild(dragged);
+            else if (id === 'zoneUtilWrap') $('#zoneUtil').appendChild(dragged);
+            else $('#zoneRisk').appendChild(dragged);
+          };
+        });
+        $('#evalDrag').onclick = () => {
+          let correct = 0;
+          [...$('#zoneUtil').children].forEach(x => { if (x.dataset.group === 'util') correct += 1; });
+          [...$('#zoneRisk').children].forEach(x => { if (x.dataset.group === 'riesgo') correct += 1; });
+          const ok = correct === m.items.length;
+          reward(ok);
+          finishMission(ok, ok ? 'Clasificaste correctamente todas las acciones.' : `Tu clasificación fue parcial: ${correct} de ${m.items.length} quedaron en la zona correcta.`, m.takeaway);
+        };
+      }
+      if (m.type === 'sequence') {
+        const picks = [];
+        const refresh = () => { $('#sequencePreview').textContent = picks.length ? picks.map((x, i) => `${i + 1}. ${x}`).join(' → ') : 'Aún no has seleccionado pasos.'; $('#evalSeq').disabled = picks.length !== m.steps.length; };
+        $$('.step').forEach(el => el.onclick = () => {
+          const text = el.dataset.step;
+          if (picks.includes(text)) return;
+          picks.push(text);
+          el.classList.add('selected');
+          refresh();
+        });
+        $('#clearSeq').onclick = () => { picks.length = 0; $$('.step').forEach(x => x.classList.remove('selected')); refresh(); };
+        $('#evalSeq').onclick = () => {
+          const ok = picks.every((x, i) => x === m.steps[i]);
+          reward(ok);
+          finishMission(ok, ok ? 'Ordenaste correctamente la conducta segura frente a un antibiótico formulado.' : 'El orden no fue el ideal. Primero se entiende la indicación, luego se sigue la fórmula tal como fue dada, sin compartir ni modificar, y se consulta si hay dudas o empeoramiento.', m.takeaway);
+        };
+      }
+      if (m.type === 'risk') {
+        const answers = {};
+        const refresh = () => { $('#evalRisk').disabled = Object.keys(answers).length !== m.items.length; };
+        $$('.riskBtn').forEach(el => el.onclick = () => {
+          const i = el.dataset.i; const v = el.dataset.v; answers[i] = v; $('#meter' + i).style.width = v === 'alto' ? '100%' : '28%'; refresh();
+        });
+        $('#evalRisk').onclick = () => {
+          let correct = 0;
+          m.items.forEach((it, i) => { if (answers[i] === it[1]) correct += 1; });
+          const ok = correct === m.items.length;
+          reward(ok);
+          finishMission(ok, ok ? 'Muy bien. Reconociste el impacto de cada práctica sobre la resistencia bacteriana.' : `Acertaste ${correct} de ${m.items.length}. Recuerda que automedicarse o suspender por cuenta propia aumenta el riesgo, mientras que seguir la fórmula y resolver dudas lo disminuye.`, m.takeaway);
+        };
+      }
+    }
+
+    function renderResults() {
+      const percent = Math.round((state.score / missions.length) * 100);
+      $('#percent').textContent = percent + '%';
+      $('#finalScore').textContent = `${state.score}/${missions.length}`;
+      $('#finalStars').textContent = state.stars;
+      $('#finalRank').textContent = percent >= 88 ? 'Protector comunitario' : percent >= 63 ? 'Buen decisor' : 'En entrenamiento';
+      $('#ring').style.setProperty('--deg', `${percent / 100}turn`);
+      $('#takeaways').innerHTML = state.takeaways.map(t => `<div class="take">${t}</div>`).join('');
+    }
+
+    $$('.avatar').forEach(el => el.onclick = () => { $$('.avatar').forEach(x => x.classList.remove('selected')); el.classList.add('selected'); state.avatar = el.dataset.avatar; $('#startBtn').disabled = false; });
+    $('#startBtn').onclick = () => { renderMap(); show('map'); };
+    $('#goMission').onclick = () => { renderMission(); show('play'); };
+    $('#playAgain').onclick = () => location.reload();
+    $('#backMap').onclick = () => { state.mission = 0; renderMap(); show('map'); };
+  </script>
+</body>
+</html>
